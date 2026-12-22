@@ -1,0 +1,13 @@
+# Compiled binaries & build artifacts
+*.exe
+*.pdb
+dist/
+
+# Local runtime state
+profiles/.state.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/

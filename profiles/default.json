@@ -1,0 +1,136 @@
+{
+  "name": "Default Studio",
+  "description": "Hybrid Hardware (L1 & L2) + Push-the-Limit Smart v2 (L3 + Context Profiles)",
+  "buttonMap": [0, 1, 2, 3, 4, 5],
+  "layers": [
+    {
+      "name": "Productivity",
+      "slots": {
+        "btn0": { "type": "keyboard", "label": "Copy", "steps": [{ "modifiers": ["ctrl"], "key": "c" }] },
+        "btn1": { "type": "keyboard", "label": "Paste", "steps": [{ "modifiers": ["ctrl"], "key": "v" }] },
+        "btn2": { "type": "keyboard", "label": "Cut", "steps": [{ "modifiers": ["ctrl"], "key": "x" }] },
+        "btn3": { "type": "keyboard", "label": "Undo", "steps": [{ "modifiers": ["ctrl"], "key": "z" }] },
+        "btn4": { "type": "keyboard", "label": "Redo", "steps": [{ "modifiers": ["ctrl", "shift"], "key": "z" }] },
+        "btn5": { "type": "keyboard", "label": "Snip", "steps": [{ "modifiers": ["win", "shift"], "key": "s" }] },
+        "knob_ccw": { "type": "media", "label": "Vol −", "media": "volumedown" },
+        "knob_press": { "type": "media", "label": "Mute", "media": "mute" },
+        "knob_cw": { "type": "media", "label": "Vol +", "media": "volumeup" }
+      }
+    },
+    {
+      "name": "Media & Web",
+      "slots": {
+        "btn0": { "type": "media", "label": "Prev", "media": "prev" },
+        "btn1": { "type": "media", "label": "Play/Pause", "media": "play" },
+        "btn2": { "type": "media", "label": "Next", "media": "next" },
+        "btn3": { "type": "keyboard", "label": "Prev Tab", "steps": [{ "modifiers": ["ctrl", "shift"], "key": "tab" }] },
+        "btn4": { "type": "keyboard", "label": "Close Tab", "steps": [{ "modifiers": ["ctrl"], "key": "w" }] },
+        "btn5": { "type": "keyboard", "label": "Next Tab", "steps": [{ "modifiers": ["ctrl"], "key": "tab" }] },
+        "knob_ccw": { "type": "mouse", "label": "Scroll ↑", "mouseMode": "wheel", "wheel": 2, "mouseModifier": "" },
+        "knob_press": { "type": "mouse", "label": "Mid Click", "mouseMode": "click", "buttons": ["middle"], "mouseModifier": "" },
+        "knob_cw": { "type": "mouse", "label": "Scroll ↓", "mouseMode": "wheel", "wheel": -2, "mouseModifier": "" }
+      }
+    },
+    {
+      "name": "Smart v2",
+      "slots": {
+        "btn0": {
+          "type": "v2",
+          "label": "Pin Top",
+          "v2": {
+            "tap": { "kind": "window", "label": "Pin On Top", "op": "topmost" },
+            "double": { "kind": "window", "label": "Maximize", "op": "maximize" }
+          }
+        },
+        "btn1": {
+          "type": "v2",
+          "label": "Snap L/R",
+          "v2": {
+            "tap": { "kind": "window", "label": "Snap Left", "op": "snap_left" },
+            "double": { "kind": "window", "label": "Snap Right", "op": "snap_right" }
+          }
+        },
+        "btn2": {
+          "type": "v2",
+          "label": "Cheat HUD",
+          "v2": {
+            "tap": { "kind": "cheatsheet", "label": "Show HUD" }
+          }
+        },
+        "btn3": {
+          "type": "v2",
+          "label": "Snippet",
+          "v2": {
+            "tap": { "kind": "snippet", "label": "Quick Note", "text": "Terima kasih, sudah saya cek dan siap dilanjutkan.", "enter": false }
+          }
+        },
+        "btn4": {
+          "type": "v2",
+          "label": "Terminal",
+          "v2": {
+            "tap": { "kind": "launch", "label": "PowerShell", "target": "powershell.exe", "args": "" }
+          }
+        },
+        "btn5": {
+          "type": "v2",
+          "label": "Spotify Vol",
+          "v2": {
+            "tap": { "kind": "app_volume", "label": "Mute Spotify", "target": "Spotify", "op": "mute", "value": 0 }
+          }
+        },
+        "knob_ccw": {
+          "type": "v2",
+          "label": "App Vol −",
+          "v2": {
+            "tap": { "kind": "app_volume", "label": "App Vol −", "target": "focused", "op": "delta", "value": -5 }
+          }
+        },
+        "knob_press": {
+          "type": "v2",
+          "label": "App Mute",
+          "v2": {
+            "tap": { "kind": "app_volume", "label": "App Mute", "target": "focused", "op": "mute", "value": 0 }
+          }
+        },
+        "knob_cw": {
+          "type": "v2",
+          "label": "App Vol +",
+          "v2": {
+            "tap": { "kind": "app_volume", "label": "App Vol +", "target": "focused", "op": "delta", "value": 5 }
+          }
+        }
+      }
+    }
+  ],
+  "contexts": [
+    {
+      "id": "ctx_vscode",
+      "name": "VS Code",
+      "appMatch": "Code",
+      "enabled": true,
+      "layers": [
+        { "slots": {} },
+        { "slots": {} },
+        {
+          "slots": {
+            "btn0": {
+              "type": "v2",
+              "label": "Palette",
+              "v2": { "tap": { "kind": "macro", "label": "Cmd Palette", "steps": [{ "type": "chord", "modifiers": ["ctrl", "shift"], "key": "p" }] } }
+            },
+            "btn1": {
+              "type": "v2",
+              "label": "Terminal",
+              "v2": { "tap": { "kind": "macro", "label": "Toggle Term", "steps": [{ "type": "chord", "modifiers": ["ctrl"], "key": "grave" }] } }
+            },
+            "btn2": {
+              "type": "v2",
+              "label": "Format",
+              "v2": { "tap": { "kind": "macro", "label": "Format Doc", "steps": [{ "type": "chord", "modifiers": ["shift", "alt"], "key": "f" }] } }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
