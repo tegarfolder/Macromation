@@ -3,7 +3,8 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFile, execFileSync, spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { buildNative } from './lib/build-native.mjs';
 import {
   KEYS, MODIFIERS, MOUSE_MODIFIERS, MOUSE_BUTTONS, MEDIA_CODES,
   SLOT_ORDER, v2TriggerStepsForSlot, encodeConfig, REPORT_LENGTH,
@@ -15,18 +16,9 @@ const PROFILES_DIR = path.join(__dirname, 'profiles');
 const ACTIVE_STATE_FILE = path.join(PROFILES_DIR, '.state.json');
 const BRIDGE_EXE = path.join(__dirname, 'hid-bridge.exe');
 const DAEMON_EXE = path.join(__dirname, 'companion-daemon.exe');
-const CSC_EXE = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe';
+// Sits next to server.mjs in a checkout, one folder up in a packaged release.
+const APP_EXE = [__dirname, path.join(__dirname, '..')].map(d => path.join(d, 'Macromation.exe')).find(p => existsSync(p)) || path.join(__dirname, 'Macromation.exe');
 const PORT = Number(process.env.PORT) || 11890;
-
-function ensureNativeBinaries() {
-  if (!existsSync(CSC_EXE)) return;
-  if (!existsSync(BRIDGE_EXE) && existsSync(path.join(__dirname, 'hid-bridge.cs'))) {
-    execFileSync(CSC_EXE, ['/nologo', '/optimize+', '/target:exe', '/r:System.Web.Extensions.dll', `/out:${BRIDGE_EXE}`, path.join(__dirname, 'hid-bridge.cs')], { windowsHide: true });
-  }
-  if (!existsSync(DAEMON_EXE) && existsSync(path.join(__dirname, 'companion-daemon.cs'))) {
-    execFileSync(CSC_EXE, ['/nologo', '/optimize+', '/target:winexe', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll', `/out:${DAEMON_EXE}`, path.join(__dirname, 'companion-daemon.cs')], { windowsHide: true });
-  }
-}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -47,6 +39,7 @@ const v2 = {
   hooked: false,
   enabled: true,
   hudEnabled: true,
+  closeToTray: true,
   activeProfileId: 'default',
   activeProfile: null,
   focusedApp: '',
@@ -496,6 +489,7 @@ async function saveRuntimeState() {
       activeProfileId: v2.activeProfileId,
       hudEnabled: v2.hudEnabled,
       enabled: v2.enabled,
+      closeToTray: v2.closeToTray,
     }, null, 2), 'utf8');
   } catch {}
 }
@@ -506,6 +500,7 @@ async function initRuntimeProfile() {
     const st = JSON.parse(await fs.readFile(ACTIVE_STATE_FILE, 'utf8'));
     if (st.activeProfileId) v2.activeProfileId = st.activeProfileId;
     if (typeof st.hudEnabled === 'boolean') v2.hudEnabled = st.hudEnabled;
+    if (typeof st.closeToTray === 'boolean') v2.closeToTray = st.closeToTray;
   } catch {}
   try {
     v2.activeProfile = await loadProfileFromDisk(v2.activeProfileId);
@@ -513,6 +508,48 @@ async function initRuntimeProfile() {
     v2.activeProfileId = 'default';
     try { v2.activeProfile = await loadProfileFromDisk('default'); } catch {}
   }
+}
+
+// --- START WITH WINDOWS (per-user Run key; no admin rights needed) ---
+const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+// Task Manager's Startup tab records its on/off choice here; an odd first byte means off.
+const APPROVED_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run';
+const RUN_NAME = 'Macromation';
+
+function reg(args) {
+  return new Promise((resolve, reject) => {
+    execFile('reg.exe', args, { windowsHide: true }, (err, stdout, stderr) => {
+      if (err) reject(new Error((stderr || err.message).trim())); else resolve(stdout);
+    });
+  });
+}
+
+async function getAutostart() {
+  const run = await reg(['query', RUN_KEY, '/v', RUN_NAME]).catch(() => '');
+  if (!run.toLowerCase().includes(`"${APP_EXE.toLowerCase()}"`)) return false;
+  const approved = await reg(['query', APPROVED_KEY, '/v', RUN_NAME]).catch(() => '');
+  const flag = /REG_BINARY\s+([0-9A-F]{2})/i.exec(approved);
+  return !(flag && parseInt(flag[1], 16) % 2 === 1);
+}
+
+async function setAutostart(on) {
+  if (on) {
+    if (!existsSync(APP_EXE)) throw new Error('Macromation.exe tidak ditemukan.');
+    await reg(['add', RUN_KEY, '/v', RUN_NAME, '/t', 'REG_SZ', '/d', `"${APP_EXE}" --background`, '/f']);
+    await reg(['delete', APPROVED_KEY, '/v', RUN_NAME, '/f']).catch(() => {});
+  } else {
+    await reg(['delete', RUN_KEY, '/v', RUN_NAME, '/f']).catch(() => {});
+  }
+  if ((await getAutostart()) !== on) throw new Error('Pengaturan startup Windows gagal disimpan.');
+}
+
+// Other websites can send requests to localhost, and this API can run commands,
+// so accept only requests that come from our own page or a local program.
+function isTrustedRequest(req) {
+  const hosts = [`127.0.0.1:${PORT}`, `localhost:${PORT}`];
+  if (!hosts.includes(req.headers.host)) return false;
+  const origin = req.headers.origin;
+  return !origin || hosts.some(h => origin === `http://${h}`);
 }
 
 // --- HTTP API ---
@@ -546,6 +583,27 @@ async function handleApi(req, res, url) {
         recentEvents: v2.recentEvents.slice(0, 8),
       },
     });
+    return;
+  }
+
+  if (p === '/api/app/settings' && (req.method === 'GET' || req.method === 'POST')) {
+    if (req.method === 'POST') {
+      const body = await readBody(req);
+      if (typeof body.autostart === 'boolean') await setAutostart(body.autostart);
+      if (typeof body.closeToTray === 'boolean') {
+        v2.closeToTray = body.closeToTray;
+        await saveRuntimeState();
+      }
+    }
+    sendJson(res, 200, { ok: true, autostart: await getAutostart(), closeToTray: v2.closeToTray });
+    return;
+  }
+
+  if (req.method === 'POST' && p === '/api/app/quit') {
+    sendJson(res, 200, { ok: true });
+    // Ask the daemon to exit first so its tray icon is removed cleanly.
+    try { v2.daemon?.stdin.write(JSON.stringify({ cmd: 'quit' }) + '\n'); } catch {}
+    setTimeout(() => process.exit(0), 400);
     return;
   }
 
@@ -757,7 +815,7 @@ async function handleStatic(req, res, url) {
   }
 }
 
-ensureNativeBinaries();
+buildNative();
 await initRuntimeProfile();
 startDaemon();
 
@@ -765,6 +823,10 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
     if (url.pathname.startsWith('/api/')) {
+      if (!isTrustedRequest(req)) {
+        sendJson(res, 403, { ok: false, error: 'Forbidden' });
+        return;
+      }
       await handleApi(req, res, url);
     } else {
       await handleStatic(req, res, url);

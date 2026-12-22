@@ -451,6 +451,14 @@ namespace MacromationCompanion
             _menuToggle = new ToolStripMenuItem("Pause v2 Triggers", null, (s, e) => ToggleEnabled(!_enabled));
             var menuExit = new ToolStripMenuItem("Quit Macromation", null, (s, e) =>
             {
+                // Close the app window too, if it is open
+                try
+                {
+                    EventWaitHandle quit;
+                    if (EventWaitHandle.TryOpenExisting("Local\\MacromationQuit-" + new Uri(_studioUrl).Port, out quit))
+                        using (quit) quit.Set();
+                }
+                catch { }
                 Emit(new Dictionary<string, object> { { "type", "quit" } });
                 Application.Exit();
             });
@@ -477,11 +485,15 @@ namespace MacromationCompanion
         {
             try
             {
-                string edge = @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe";
-                if (File.Exists(edge))
-                    Process.Start(new ProcessStartInfo(edge, "--app=" + _studioUrl + " --window-size=735,495") { UseShellExecute = true });
-                else
-                    Process.Start(new ProcessStartInfo(_studioUrl) { UseShellExecute = true });
+                // Same folder in a checkout, one folder up in a packaged release
+                string dir = AppDomain.CurrentDomain.BaseDirectory;
+                foreach (string app in new[] { Path.Combine(dir, "Macromation.exe"), Path.Combine(dir, "..", "Macromation.exe") })
+                {
+                    if (!File.Exists(app)) continue;
+                    Process.Start(new ProcessStartInfo(Path.GetFullPath(app)) { UseShellExecute = false });
+                    return;
+                }
+                Process.Start(new ProcessStartInfo(_studioUrl) { UseShellExecute = true });
             }
             catch { }
         }

@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Macropad Studio</title>
+<script src="/theme.js"></script>
 <style>
   @font-face {
     font-family: 'TikTok Sans';
@@ -41,10 +42,49 @@
     --accent-hi: #CC4328;
     --accent-soft: rgba(224, 79, 51, 0.12);
     --green: #26A65B;
+    --surface: #FFFFFF;      /* cards */
+    --control: #FFFFFF;      /* fields on tinted panels, focused fields */
+    --panel: #F7F6F3;
+    --panel-track: #EAE9E4;
+    --solid: #0A0A0A;        /* active pills and primary buttons */
+    --solid-hi: #222222;
+    --on-solid: #FFFFFF;
+    --pad: #0A0A0A;          /* macropad card, log boxes */
+    --accent-text: #E04F33;
+    --switch-off: #D5D5CF;
+    --thumb: #D4D4CE;
     --radius-card: 20px;
     --radius-sm: 11px;
     --font: 'TikTok Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: #0E0E0D;
+    --surface: #1B1B1A;
+    --control: #30302E;
+    --panel: #232322;
+    --panel-track: #30302E;
+    --solid: #F2F2EE;
+    --solid-hi: #FFFFFF;
+    --on-solid: #0A0A0A;
+    --pad: #161615;
+    --dark-2: #282827;
+    --dark-3: #343432;
+    --light-2: #292928;
+    --light-3: #363634;
+    --line-light: #2E2E2C;
+    --line-dark: #2E2E2C;
+    --ink: #F2F2EE;
+    --ink-muted: #A8A7A1;
+    --ink-faint: #7C7B76;
+    --on-dark-muted: #A0A09B;
+    --accent-soft: rgba(224, 79, 51, 0.2);
+    --accent-text: #FF8168;
+    --green: #3CC274;
+    --switch-off: #4A4A47;
+    --thumb: #4A4A47;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -73,13 +113,13 @@
   }
 
   .bento-white {
-    background: var(--white);
+    background: var(--surface);
     border-radius: var(--radius-card);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.025);
   }
 
   .bento-black {
-    background: var(--black);
+    background: var(--pad);
     color: var(--on-dark);
     border-radius: var(--radius-card);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
@@ -139,7 +179,7 @@
     width: 30px;
     height: 17px;
     border-radius: 999px;
-    background: #D5D5CF;
+    background: var(--switch-off);
     position: relative;
     transition: background 0.16s ease;
   }
@@ -175,7 +215,7 @@
     transition: border-color 0.14s, background 0.14s;
   }
   select:focus, input:focus, textarea:focus {
-    background: var(--white);
+    background: var(--control);
     border-color: var(--accent);
   }
   textarea {
@@ -211,8 +251,8 @@
   .btn:active { transform: scale(0.98); }
   .btn-xs { height: 22px; padding: 0 8px; font-size: 10.5px; }
 
-  .btn-black { background: var(--black); color: var(--white); }
-  .btn-black:hover { background: #222222; }
+  .btn-black { background: var(--solid); color: var(--on-solid); }
+  .btn-black:hover { background: var(--solid-hi); }
 
   .btn-accent { background: var(--accent); color: var(--white); }
   .btn-accent:hover { background: var(--accent-hi); }
@@ -220,7 +260,7 @@
   .btn-dark { background: var(--dark-2); color: var(--on-dark); }
   .btn-dark:hover { background: var(--dark-3); }
 
-  .btn-danger { color: var(--accent); background: var(--accent-soft); }
+  .btn-danger { color: var(--accent-text); background: var(--accent-soft); }
   .btn-danger:hover { background: rgba(224, 79, 51, 0.22); }
 
   /* MAIN 2-COLUMN BENTO GRID */
@@ -252,7 +292,7 @@
   }
   .ctx-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .ctx-row select { flex: 1 1 0%; min-width: 0; height: 24px; font-size: 11px; border-radius: 999px; padding: 0 9px; }
-  .ctx-row select.is-ctx { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .ctx-row select.is-ctx { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
 
   .seg-bar {
     display: flex;
@@ -282,8 +322,8 @@
   }
   .seg:hover { color: var(--ink); }
   .seg.active {
-    background: var(--black);
-    color: var(--white);
+    background: var(--solid);
+    color: var(--on-solid);
   }
   .seg.v2-pill.active {
     background: var(--accent);
@@ -524,8 +564,8 @@
     height: 24px;
     padding: 0 9px;
     border-radius: 999px;
-    background: var(--black);
-    color: var(--white);
+    background: var(--solid);
+    color: var(--on-solid);
     font-size: 10.5px;
     font-weight: 700;
     display: inline-flex;
@@ -542,7 +582,7 @@
     padding-right: 2px;
   }
   .insp-scroll::-webkit-scrollbar { width: 4px; }
-  .insp-scroll::-webkit-scrollbar-thumb { background: #D4D4CE; border-radius: 999px; }
+  .insp-scroll::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 999px; }
 
   .f-row { display: flex; align-items: center; gap: 7px; }
   .f-row > label {
@@ -555,7 +595,7 @@
   .f-row > input, .f-row > select, .f-row > .seg-bar { flex: 1; min-width: 0; }
 
   .v2-panel {
-    background: #F7F6F3;
+    background: var(--panel);
     border-radius: 14px;
     padding: 8px 9px;
     display: flex;
@@ -565,7 +605,7 @@
 
   .steps-list { display: flex; flex-direction: column; gap: 5px; }
   .step-item {
-    background: var(--white);
+    background: var(--surface);
     border: 1px solid var(--line-light);
     border-radius: 11px;
     padding: 6px 7px;
@@ -587,7 +627,7 @@
     cursor: pointer;
   }
   .m-chip:hover { color: var(--ink); background: var(--light-3); }
-  .m-chip.on { background: var(--black); color: var(--white); }
+  .m-chip.on { background: var(--solid); color: var(--on-solid); }
 
   .k-row { display: flex; gap: 5px; align-items: center; }
   .k-row select, .k-row input { flex: 1; min-width: 0; }
@@ -612,7 +652,7 @@
     cursor: pointer;
   }
   .p-chip:hover { background: var(--light-3); color: var(--ink); }
-  .p-chip.v2p { background: var(--accent-soft); color: var(--accent); }
+  .p-chip.v2p { background: var(--accent-soft); color: var(--accent-text); }
   .p-chip.v2p:hover { background: var(--accent); color: var(--white); }
 
   .insp-foot {
@@ -626,11 +666,11 @@
     font-weight: 500;
   }
   .insp-foot.ok { color: var(--green); font-weight: 600; }
-  .insp-foot.err { color: var(--accent); font-weight: 600; }
+  .insp-foot.err { color: var(--accent-text); font-weight: 600; }
 
   .log-box {
     flex: 1;
-    background: var(--black);
+    background: var(--pad);
     color: #EAEAE6;
     border-radius: 13px;
     padding: 8px 10px;
@@ -647,16 +687,28 @@
     padding: 5px 8px; border-radius: 10px; background: var(--light-2);
     font-size: 11px; font-weight: 600;
   }
-  .map-cell input { width: 42px; height: 22px; text-align: center; background: var(--white); }
+  .map-cell input { width: 42px; height: 22px; text-align: center; background: var(--control); }
 
   /* Modal */
   .modal-bg {
     position: fixed; inset: 0;
-    background: rgba(10, 10, 10, 0.45);
+    background: rgba(0, 0, 0, 0.5);
     display: none; align-items: center; justify-content: center; z-index: 50;
   }
   .modal-bg.open { display: flex; }
   .modal-card { width: min(310px, calc(100vw - 16px)); padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+
+  .modal-title { font-weight: 700; font-size: 13.5px; letter-spacing: -0.02em; }
+  .set-row {
+    justify-content: space-between; gap: 12px; width: 100%;
+    padding: 8px 10px; border: none; border-radius: 12px;
+    background: var(--light-2); text-align: left;
+  }
+  .set-row b { display: block; color: var(--ink); font-size: 11.5px; }
+  .set-row small { font-size: 10.5px; font-weight: 500; color: var(--ink-muted); }
+  .set-row .switch-track { flex-shrink: 0; }
+  .set-err { font-size: 11px; font-weight: 600; color: var(--accent-text); }
+  .set-err:empty { display: none; }
 
   /* RESPONSIVE (keep last so these override the base rules) */
   @media (max-width: 680px) {
@@ -699,6 +751,7 @@
       <button class="btn btn-xs" id="btnSaveAs">New</button>
       <button class="btn btn-xs" id="btnExport" title="Export JSON">Out</button>
       <button class="btn btn-xs" id="btnImport" title="Import JSON">In</button>
+      <button class="btn btn-xs" id="btnSettings" title="Pengaturan aplikasi">Settings</button>
       <a class="btn btn-xs" href="/tutorial.html" title="Panduan Penggunaan">Guide ↗</a>
       <input type="file" id="importFile" accept=".json" hidden />
     </div>
@@ -798,7 +851,7 @@
       <div id="tabLive" class="insp-scroll" style="display:none;">
         <div style="font-size:11px; color:var(--ink-muted); display:flex; justify-content:space-between;">
           <span>Focus: <b id="liveFocusApp" style="color:var(--ink);">-</b></span>
-          <span>Context: <b id="liveMatchCtx" style="color:var(--accent);">Global</b></span>
+          <span>Context: <b id="liveMatchCtx" style="color:var(--accent-text);">Global</b></span>
         </div>
         <div class="log-box" id="liveEventsBox">Belum ada trigger v2.</div>
       </div>
@@ -855,6 +908,41 @@
       <button class="btn btn-xs btn-accent" id="btnCtxCreate">Create</button>
     </div>
   </div>
+</div>
+
+<!-- APP SETTINGS MODAL -->
+<div class="modal-bg" id="setModal">
+  <div class="modal-card bento-white" role="dialog" aria-label="Settings">
+    <div class="modal-title">Settings</div>
+    <button class="set-row switch-pill" id="setAutostart" role="switch">
+      <span><b>Start with Windows</b><small>Jalan di tray saat login, tanpa membuka jendela.</small></span>
+      <span class="switch-track"></span>
+    </button>
+    <button class="set-row switch-pill" id="setTray" role="switch">
+      <span><b>Keep running when closed</b><small>Tombol X menyembunyikan jendela; Smart v2 tetap aktif.</small></span>
+      <span class="switch-track"></span>
+    </button>
+    <button class="set-row switch-pill" id="setDark" role="switch">
+      <span><b>Dark theme</b><small>Tampilan gelap untuk seluruh aplikasi.</small></span>
+      <span class="switch-track"></span>
+    </button>
+    <div class="set-err" id="setErr"></div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn btn-xs btn-black" id="btnSetClose">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM / TEXT INPUT MODAL -->
+<div class="modal-bg" id="askModal">
+  <form class="modal-card bento-white" id="askForm" role="dialog">
+    <div class="modal-title" id="askTitle"></div>
+    <input type="text" id="askInp" maxlength="48" />
+    <div style="display:flex; justify-content:flex-end; gap:5px;">
+      <button type="button" class="btn btn-xs" id="askCancel">Cancel</button>
+      <button type="submit" class="btn btn-xs btn-accent" id="askOk">OK</button>
+    </div>
+  </form>
 </div>
 
 <script>
@@ -1068,10 +1156,31 @@
     $('padLayerTitle').textContent = curL.name || `Layer ${S.layer + 1}`;
   }
 
-  function renameCurrentLayer() {
+  // In-app replacement for prompt()/confirm(): resolves to the text, true, or null when cancelled.
+  function ask(title, { value = null, ok = 'OK' } = {}) {
+    return new Promise(resolve => {
+      const inp = $('askInp');
+      $('askTitle').textContent = title;
+      $('askOk').textContent = ok;
+      inp.style.display = value === null ? 'none' : '';
+      inp.value = value ?? '';
+      const done = result => {
+        $('askModal').classList.remove('open');
+        $('askForm').onsubmit = $('askCancel').onclick = $('askForm').onkeydown = null;
+        resolve(result);
+      };
+      $('askForm').onsubmit = e => { e.preventDefault(); done(value === null ? true : inp.value.trim() || null); };
+      $('askCancel').onclick = () => done(null);
+      $('askForm').onkeydown = e => { if (e.key === 'Escape') done(null); };
+      $('askModal').classList.add('open');
+      if (value === null) $('askOk').focus(); else { inp.focus(); inp.select(); }
+    });
+  }
+
+  async function renameCurrentLayer() {
     const l = S.profile.layers[S.layer];
-    const n = prompt(`Nama Layer ${S.layer + 1}:`, l.name || '');
-    if (n) { l.name = n.trim().slice(0, 18); syncLive(); render(); }
+    const n = await ask(`Nama Layer ${S.layer + 1}`, { value: l.name || '' });
+    if (n) { l.name = n.slice(0, 18); syncLive(); render(); }
   }
 
   function slotView(slotId) {
@@ -1193,7 +1302,7 @@
 
     const gBar = document.createElement('div');
     gBar.className = 'seg-bar';
-    gBar.style.background = '#EAE9E4';
+    gBar.style.background = 'var(--panel-track)';
 
     [['tap','Tap'], ['double','2× Tap'], ...(S.layer === 0 ? [['hold','Hold']] : [])].forEach(([gid, glbl]) => {
       const has = slotAct.v2[gid]?.kind && slotAct.v2[gid].kind !== 'none';
@@ -1211,7 +1320,7 @@
     kRow.className = 'f-row';
     kRow.innerHTML = `<label>Action</label>`;
     const kSel = document.createElement('select');
-    kSel.style.background = '#FFF';
+    kSel.style.background = 'var(--control)';
     V2_KINDS.forEach(([val, txt]) => {
       const o = document.createElement('option');
       o.value = val; o.textContent = txt;
@@ -1247,12 +1356,12 @@
       tr.className = 'f-row';
       tr.innerHTML = `<label>Target</label>`;
       const tInp = document.createElement('input');
-      tInp.type = 'text'; tInp.style.background = '#FFF';
+      tInp.type = 'text'; tInp.style.background = 'var(--control)';
       tInp.value = gAct.target || 'focused';
       tInp.oninput = () => { gAct.target = tInp.value.trim(); syncLive(); renderPad(); };
 
       const tPick = document.createElement('select');
-      tPick.style.maxWidth = '112px'; tPick.style.background = '#FFF';
+      tPick.style.maxWidth = '112px'; tPick.style.background = 'var(--control)';
       [['','Pick…'],['focused','Focused'],['master','Master'], ...S.audioApps.map(a => [a.app, `${a.app}`])].forEach(([v, t]) => {
         const o = document.createElement('option'); o.value = v; o.textContent = t; tPick.appendChild(o);
       });
@@ -1268,7 +1377,7 @@
       or.className = 'f-row';
       or.innerHTML = `<label>Step</label>`;
       const oSel = document.createElement('select');
-      oSel.style.background = '#FFF';
+      oSel.style.background = 'var(--control)';
       [['delta','Adjust +/− %'],['mute','Toggle Mute'],['set','Set Exact %']].forEach(([v,t]) => {
         const o = document.createElement('option'); o.value = v; o.textContent = t;
         if ((gAct.op || 'delta') === v) o.selected = true;
@@ -1280,7 +1389,7 @@
       if ((gAct.op || 'delta') !== 'mute') {
         const vInp = document.createElement('input');
         vInp.type = 'number'; vInp.min = -100; vInp.max = 100; vInp.value = gAct.value ?? 5;
-        vInp.style.maxWidth = '64px'; vInp.style.background = '#FFF';
+        vInp.style.maxWidth = '64px'; vInp.style.background = 'var(--control)';
         vInp.oninput = () => { gAct.value = Number(vInp.value); syncLive(); renderPad(); };
         or.appendChild(vInp);
       }
@@ -1289,7 +1398,7 @@
 
     if (gAct.kind === 'snippet') {
       const ta = document.createElement('textarea');
-      ta.style.background = '#FFF';
+      ta.style.background = 'var(--control)';
       ta.placeholder = 'Teks snippet / kode / template...';
       ta.value = gAct.text || '';
       ta.oninput = () => { gAct.text = ta.value; syncLive(); };
@@ -1334,7 +1443,7 @@
       addBar.style.display = 'flex'; addBar.style.gap = '4px';
       [['+ Key', { type: 'chord', modifiers: [], key: 'enter' }], ['+ Delay', { type: 'delay', ms: 120 }], ['+ Text', { type: 'text', text: '' }]].forEach(([lbl, tpl]) => {
         const b = document.createElement('button');
-        b.className = 'btn btn-xs'; b.style.background = '#FFF';
+        b.className = 'btn btn-xs'; b.style.background = 'var(--control)';
         b.textContent = lbl;
         b.onclick = () => { gAct.steps.push(structuredClone(tpl)); syncLive(); renderRight(); };
         addBar.appendChild(b);
@@ -1346,7 +1455,7 @@
     if (gAct.kind === 'window') {
       const wr = document.createElement('div');
       wr.className = 'f-row'; wr.innerHTML = `<label>Op</label>`;
-      const ws = document.createElement('select'); ws.style.background = '#FFF';
+      const ws = document.createElement('select'); ws.style.background = 'var(--control)';
       [
         ['topmost', 'Pin Always-on-Top'],
         ['snap_left', 'Snap Left'],
@@ -1369,14 +1478,14 @@
     if (gAct.kind === 'launch') {
       const r1 = document.createElement('div');
       r1.className = 'f-row';
-      r1.innerHTML = `<label>Path</label><input type="text" style="background:#FFF" value="${esc(gAct.target || '')}" placeholder="app.exe, folder, atau https://..." />`;
+      r1.innerHTML = `<label>Path</label><input type="text" style="background:var(--control)" value="${esc(gAct.target || '')}" placeholder="app.exe, folder, atau https://..." />`;
       r1.querySelector('input').oninput = e => { gAct.target = e.target.value; syncLive(); };
       box.appendChild(r1);
     }
 
     if (gAct.kind === 'command') {
       const ta = document.createElement('textarea');
-      ta.style.background = '#FFF';
+      ta.style.background = 'var(--control)';
       ta.placeholder = 'PowerShell command...';
       ta.value = gAct.command || '';
       ta.oninput = () => { gAct.command = ta.value; syncLive(); };
@@ -1387,8 +1496,8 @@
       const r1 = document.createElement('div');
       r1.className = 'f-row';
       r1.innerHTML = `<label>URL</label>
-        <select style="max-width:68px; background:#FFF"><option value="POST">POST</option><option value="GET">GET</option></select>
-        <input type="text" style="background:#FFF" value="${esc(gAct.url || '')}" placeholder="http://..." />`;
+        <select style="max-width:68px; background:var(--control)"><option value="POST">POST</option><option value="GET">GET</option></select>
+        <input type="text" style="background:var(--control)" value="${esc(gAct.url || '')}" placeholder="http://..." />`;
       const ms = r1.querySelector('select'); ms.value = gAct.method || 'POST';
       ms.onchange = () => { gAct.method = ms.value; syncLive(); };
       r1.querySelector('input').oninput = e => { gAct.url = e.target.value; syncLive(); };
@@ -1686,6 +1795,28 @@
     await checkStatus();
   };
 
+  function showAppSettings(r) {
+    for (const [id, on] of [['setAutostart', r.autostart], ['setTray', r.closeToTray]]) {
+      $(id).classList.toggle('on', on);
+      $(id).setAttribute('aria-checked', on);
+    }
+  }
+  function showTheme() {
+    $('setDark').classList.toggle('on', isDarkTheme());
+    $('setDark').setAttribute('aria-checked', isDarkTheme());
+  }
+  $('setDark').onclick = () => { setDarkTheme(!isDarkTheme()); showTheme(); };
+  async function appSettings(change) {
+    $('setErr').textContent = '';
+    try {
+      showAppSettings(await api('/api/app/settings', change && { method: 'POST', body: JSON.stringify(change) }));
+    } catch (e) { $('setErr').textContent = e.message; }
+  }
+  $('btnSettings').onclick = async () => { showTheme(); await appSettings(); $('setModal').classList.add('open'); };
+  $('btnSetClose').onclick = () => $('setModal').classList.remove('open');
+  $('setAutostart').onclick = e => appSettings({ autostart: !e.currentTarget.classList.contains('on') });
+  $('setTray').onclick = e => appSettings({ closeToTray: !e.currentTarget.classList.contains('on') });
+
   $('ctxSelect').onchange = e => { S.ctxId = e.target.value; render(); };
   $('btnAddCtx').onclick = () => {
     const pick = $('ctxRecentPick');
@@ -1711,9 +1842,9 @@
     $('ctxModal').classList.remove('open');
     syncLive(); render();
   };
-  $('btnDelCtx').onclick = () => {
+  $('btnDelCtx').onclick = async () => {
     const ctx = activeCtx();
-    if (!ctx || !confirm(`Hapus context "${ctx.name}"?`)) return;
+    if (!ctx || !await ask(`Hapus context "${ctx.name}"?`, { ok: 'Hapus' })) return;
     S.profile.contexts = S.profile.contexts.filter(c => c.id !== ctx.id);
     S.ctxId = ''; syncLive(); render();
   };
@@ -1801,7 +1932,7 @@
     } catch (e) { setStatus(e.message, 'err'); }
   };
   $('btnSaveAs').onclick = async () => {
-    const name = prompt('Nama profil baru:', S.profile.name + ' 2');
+    const name = await ask('Nama profil baru', { value: S.profile.name + ' 2', ok: 'Create' });
     if (!name) return;
     try {
       const copy = structuredClone(S.profile); copy.name = name.trim();

@@ -14,18 +14,21 @@ Lightweight native configurator and **Push-the-Limit** companion engine for **CH
   - **Context-Aware Auto Profiles:** Automatically switches key & knob functions based on the active foreground application (e.g. `Spotify`, `Code`, `chrome`, games).
   - **Per-App & Master Volume (CoreAudio):** Control volume/mute of the focused app or a specific background app (e.g. `Spotify`) directly from the rotary knob without Alt-Tabbing.
   - **Clipboard-Preserved Snippets, Unlimited Macros + Millisecond Delays, Window Pin (Always-on-Top) / Snap, App & URL Launcher, PowerShell Runner, HTTP Webhooks, and Non-Activating Floating Cheat-Sheet HUD.**
-- **Compact Editorial Bento UI (`735×495`)**
+- **Native Desktop App (`Macromation.exe`)**
+  - Its own window and taskbar icon (WebView2). Closing the window keeps macros running in the tray; both this and **Start with Windows** (off by default) are in **Settings**.
+- **Compact Editorial Bento UI** with light and dark themes (**Settings → Dark theme**)
   - High-contrast dual-polarity Bento design with offline-bundled **TikTok Sans** typography and built-in interactive **User Guide**.
 
 ## Requirements
 
-- **Windows 10 / 11 (64-bit)** (uses built-in `.NET Framework 4.x` `csc.exe` and Microsoft Edge `--app` mode)
+- **Windows 10 / 11 (64-bit)** (uses built-in `.NET Framework 4.x` `csc.exe` and the Microsoft Edge WebView2 Runtime, preinstalled on Windows 11 and most Windows 10 PCs)
 - **Node.js 18+** (for running from source; not required in packaged releases)
 
 ## Quick Start
 
-1. Double-click **`Start Macropad Studio.bat`** (automatically compiles the tiny native `hid-bridge.exe` & `companion-daemon.exe` helpers on first run, starts the System Tray engine, and opens the `735×495` Studio window).
-2. For silent background startup with Windows, place a shortcut to **`Start Background Companion.vbs`** in `shell:startup`.
+1. Double-click **`Start Macropad Studio.bat`**. It compiles the small native helpers when needed (`Macromation.exe`, `hid-bridge.exe`, `companion-daemon.exe`), then opens the app.
+2. After that you can open **`Macromation.exe`** directly. To run it in the tray at login, turn on **Settings → Start with Windows**.
+3. To quit completely, right-click the tray icon → **Quit Macromation**.
 
 ## Building a Standalone Release
 
