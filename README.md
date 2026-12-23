@@ -4,6 +4,7 @@ Lightweight native configurator and **Push-the-Limit** companion engine for **CH
 
 ## Features
 
+- **Bluetooth detection**: shows when the macropad is connected over Bluetooth, with its battery level. Sending a layout to the macropad still needs the USB cable.
 - **Direct USB HID Programming (`MI_01`, `0xFF00`)**
   - Configure all **27 hardware slots** (`2×3` keys + `Knob CCW / Press / CW` × `3 Layers`).
   - Native Keyboard chords/macros, Media/Consumer controls, and Mouse Click/Scroll/Move/Drag.
@@ -13,6 +14,7 @@ Lightweight native configurator and **Push-the-Limit** companion engine for **CH
   - **Multi-Gesture per Slot:** `0 ms` instant **Tap**, **2× Double-Tap**, and **Hold (360 ms)**.
   - **Context-Aware Auto Profiles:** Automatically switches key & knob functions based on the active foreground application (e.g. `Spotify`, `Code`, `chrome`, games).
   - **Per-App & Master Volume (CoreAudio):** Control volume/mute of the focused app or a specific background app (e.g. `Spotify`) directly from the rotary knob without Alt-Tabbing.
+  - **Show Layer on Screen:** A Smart v2 action that draws the current layer (keys, knob and their settings) in the center of the screen until any key or mouse button is pressed.
   - **Clipboard-Preserved Snippets, Unlimited Macros + Millisecond Delays, Window Pin (Always-on-Top) / Snap, App & URL Launcher, PowerShell Runner, HTTP Webhooks, and Non-Activating Floating Cheat-Sheet HUD.**
 - **Native Desktop App (`Macromation.exe`)**
   - Its own window and taskbar icon (WebView2). Closing the window keeps macros running in the tray; both this and **Start with Windows** (off by default) are in **Settings**.

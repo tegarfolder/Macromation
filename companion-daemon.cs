@@ -284,10 +284,195 @@ namespace MacromationCompanion
         }
     }
 
+    // --- LAYER OVERLAY ---
+    // Stands in for the screen this macropad does not have: draws the current layer's
+    // keys and knob in the middle of the monitor until any key or mouse button is pressed.
+    internal class LayerOverlay : Form
+    {
+        internal class Tile
+        {
+            public string Label = "";
+            public List<string> Lines = new List<string>();
+        }
+
+        private const int BASE_W = 640, BASE_H = 368;
+        private static readonly Color Bg = Color.FromArgb(10, 10, 10);
+        private static readonly Color TileBg = Color.FromArgb(30, 30, 30);
+        private static readonly Color Ink = Color.FromArgb(245, 247, 252);
+        private static readonly Color Muted = Color.FromArgb(170, 178, 195);
+        private static readonly Color Accent = Color.FromArgb(224, 79, 51);
+
+        private int _layer;
+        private string _name = "", _source = "";
+        private List<Tile> _tiles = new List<Tile>();
+        private float _scale = 1f;
+
+        public bool IsOpen { get; private set; }
+        public event Action Dismissed;
+
+        public LayerOverlay()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            DoubleBuffered = true;
+            BackColor = Bg;
+            Opacity = 0.97;
+            MouseDown += (s, e) => Dismiss();
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ExStyle |= 0x08000088; // TOPMOST | TOOLWINDOW | NOACTIVATE
+                return cp;
+            }
+        }
+
+        [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int cx, int cy);
+        [DllImport("gdi32.dll")]
+        private static extern bool DeleteObject(IntPtr h);
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        public void ShowLayer(int layer, string name, string source, List<Tile> tiles, Screen screen)
+        {
+            _layer = layer;
+            _name = name;
+            _source = source;
+            _tiles = tiles;
+
+            var area = screen.WorkingArea;
+            using (var g = CreateGraphics()) _scale = g.DpiX / 96f;
+            _scale = Math.Min(_scale, Math.Min(area.Width * 0.95f / BASE_W, area.Height * 0.95f / BASE_H));
+            int w = (int)(BASE_W * _scale), h = (int)(BASE_H * _scale), corner = (int)(40 * _scale);
+
+            IntPtr rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, corner, corner);
+            var old = Region;
+            Region = Region.FromHrgn(rgn);
+            DeleteObject(rgn);
+            if (old != null) old.Dispose();
+
+            IsOpen = true;
+            SetWindowPos(Handle, new IntPtr(-1), area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h, 0x0010); // NOACTIVATE
+            if (!Visible) Show();
+            Invalidate();
+        }
+
+        public void Dismiss()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            // Called from inside the input hooks, which must return quickly.
+            BeginInvoke((Action)(() =>
+            {
+                if (IsOpen) return;
+                Hide();
+                if (Dismissed != null) Dismissed();
+            }));
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            g.ScaleTransform(_scale, _scale);
+
+            using (var pen = new Pen(Color.FromArgb(48, 255, 255, 255), 1.2f))
+            using (var path = Rounded(new RectangleF(1, 1, BASE_W - 2.5f, BASE_H - 2.5f), 19))
+                g.DrawPath(pen, path);
+
+            DrawText(g, "LAYER " + (_layer + 1) + " OF 3", 12, true, Muted, 28, 24, 380, 18, StringAlignment.Near);
+            DrawText(g, _name, 25, true, Ink, 27, 42, 440, 36, StringAlignment.Near);
+            for (int i = 0; i < 3; i++)
+            {
+                var r = new RectangleF(502 + i * 38, 34, 34, 34);
+                bool on = i == _layer;
+                using (var b = new SolidBrush(on ? Accent : TileBg)) g.FillEllipse(b, r);
+                DrawText(g, (i + 1).ToString(), 14, true, on ? Color.White : Muted, r.X, r.Y, r.Width, r.Height, StringAlignment.Center);
+            }
+
+            for (int i = 0; i < 6; i++)
+                DrawTile(g, i, new RectangleF(28 + (i % 3) * 134, 98 + (i / 3) * 106, 124, 96), "K" + (i + 1));
+
+            // Knob: press in the dial, turn left / right below it
+            var dial = new RectangleF(472, 98, 112, 112);
+            using (var b = new SolidBrush(TileBg)) g.FillEllipse(b, dial);
+            using (var p = new Pen(Accent, 2.5f)) g.DrawEllipse(p, dial);
+            var press = At(7);
+            DrawText(g, "PRESS", 10, true, Muted, dial.X, dial.Y + 24, dial.Width, 14, StringAlignment.Center);
+            DrawText(g, press.Label, 14, true, Ink, dial.X + 9, dial.Y + 40, dial.Width - 18, 22, StringAlignment.Center);
+            if (press.Lines.Count > 0)
+                DrawText(g, press.Lines[0], 11, false, Muted, dial.X + 13, dial.Y + 63, dial.Width - 26, 16, StringAlignment.Center);
+            DrawTile(g, 6, new RectangleF(444, 220, 79, 80), "\u21BA");
+            DrawTile(g, 8, new RectangleF(533, 220, 79, 80), "\u21BB");
+
+            DrawText(g, _source, 12, false, Muted, 28, 323, 370, 20, StringAlignment.Near);
+            DrawText(g, "Press any button to close", 12, false, Muted, 412, 323, 200, 20, StringAlignment.Far);
+        }
+
+        private Tile At(int i) { return i < _tiles.Count ? _tiles[i] : new Tile(); }
+
+        private void DrawTile(Graphics g, int index, RectangleF r, string tag)
+        {
+            var t = At(index);
+            using (var b = new SolidBrush(TileBg))
+            using (var path = Rounded(r, 12))
+                g.FillPath(b, path);
+            float x = r.X + 10, w = r.Width - 16;
+            DrawText(g, tag, 10.5f, true, Muted, x, r.Y + 6, w, 15, StringAlignment.Near);
+            DrawText(g, t.Label, 14.5f, true, Ink, x, r.Y + 22, w, 21, StringAlignment.Near);
+            for (int i = 0; i < t.Lines.Count && r.Y + 60 + i * 15 <= r.Bottom; i++)
+                DrawText(g, t.Lines[i], 11, false, Muted, x, r.Y + 44 + i * 15, w, 16, StringAlignment.Near);
+        }
+
+        private static void DrawText(Graphics g, string s, float px, bool bold, Color color, float x, float y, float w, float h, StringAlignment align)
+        {
+            // Shrink a little before cutting off, so "App Vol -" and "App Vol +" stay distinct.
+            string family = bold ? "Segoe UI Semibold" : "Segoe UI";
+            using (var probe = new Font(family, px, FontStyle.Regular, GraphicsUnit.Pixel))
+            {
+                float need = g.MeasureString(s ?? "", probe, int.MaxValue, StringFormat.GenericTypographic).Width + 2;
+                if (need > w) px *= Math.Max(0.78f, w / need);
+            }
+            using (var font = new Font(family, px, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var brush = new SolidBrush(color))
+            using (var sf = new StringFormat(StringFormat.GenericTypographic)
+            {
+                Alignment = align,
+                LineAlignment = StringAlignment.Center,
+                Trimming = StringTrimming.EllipsisCharacter,
+                FormatFlags = StringFormatFlags.NoWrap
+            })
+                g.DrawString(s ?? "", font, brush, new RectangleF(x, y, w, h), sf);
+        }
+
+        private static GraphicsPath Rounded(RectangleF b, float r)
+        {
+            float d = r * 2;
+            var p = new GraphicsPath();
+            p.AddArc(b.X, b.Y, d, d, 180, 90);
+            p.AddArc(b.Right - d, b.Y, d, d, 270, 90);
+            p.AddArc(b.Right - d, b.Bottom - d, d, d, 0, 90);
+            p.AddArc(b.X, b.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+    }
+
     // --- MAIN COMPANION DAEMON ---
     internal class Program
     {
         private const int WH_KEYBOARD_LL = 13;
+        private const int WH_MOUSE_LL = 14;
         private const int WM_KEYDOWN = 0x0100;
         private const int WM_KEYUP = 0x0101;
         private const int WM_SYSKEYDOWN = 0x0104;
@@ -382,6 +567,12 @@ namespace MacromationCompanion
         private static IntPtr _hookId = IntPtr.Zero;
         private static LowLevelKeyboardProc _hookProc;
         private static HudForm _hud;
+        private static LayerOverlay _overlay;
+        private static IntPtr _mouseHookId = IntPtr.Zero; // installed only while the overlay is open
+        private static LowLevelKeyboardProc _mouseProc;
+        private static string _overlaySlot = "";       // "layer:slot" that opened the overlay
+        private static string _overlayClosedBy = "";   // "layer:slot" that just closed it
+        private static long _overlayClosedTick = 0;
         private static NotifyIcon _tray;
         private static ToolStripMenuItem _menuToggle;
         private static ToolStripMenuItem _menuLayerLabel;
@@ -407,8 +598,14 @@ namespace MacromationCompanion
             if (args.Length > 0 && args[0].StartsWith("http"))
                 _studioUrl = args[0];
 
+            // The engine talks UTF-8; the default here is the legacy Windows code page.
+            var utf8 = new UTF8Encoding(false);
+            Console.SetIn(new StreamReader(Console.OpenStandardInput(), utf8));
+            Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), utf8));
+
             _hud = new HudForm();
             var dummyHandle = _hud.Handle; // force handle creation on UI thread
+            SetupOverlay();
 
             SetupTray();
 
@@ -436,10 +633,55 @@ namespace MacromationCompanion
             Application.ApplicationExit += (s, e) =>
             {
                 if (_hookId != IntPtr.Zero) UnhookWindowsHookEx(_hookId);
+                if (_mouseHookId != IntPtr.Zero) UnhookWindowsHookEx(_mouseHookId);
                 if (_tray != null) _tray.Visible = false;
             };
 
             Application.Run();
+        }
+
+        private static void SetupOverlay()
+        {
+            _overlay = new LayerOverlay();
+            var handle = _overlay.Handle;
+            _mouseProc = MouseHookCallback;
+            _overlay.Dismissed += () =>
+            {
+                if (_mouseHookId != IntPtr.Zero) UnhookWindowsHookEx(_mouseHookId);
+                _mouseHookId = IntPtr.Zero;
+            };
+        }
+
+        private static void ShowLayerOverlay(string slot, int layer, string name, string source, List<LayerOverlay.Tile> tiles)
+        {
+            // The press that closes the overlay also runs its own action. When that is the
+            // key that opened it, leave it closed so the key works as an on/off toggle.
+            bool justClosed = slot == _overlayClosedBy && Environment.TickCount - _overlayClosedTick < 900;
+            _overlayClosedBy = "";
+            if (justClosed) return;
+
+            _overlaySlot = slot;
+            IntPtr hwnd = GetForegroundWindow();
+            _overlay.ShowLayer(layer, name, source, tiles, hwnd == IntPtr.Zero ? Screen.PrimaryScreen : Screen.FromHandle(hwnd));
+            if (_mouseHookId == IntPtr.Zero)
+                _mouseHookId = SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, GetModuleHandle(null), 0);
+        }
+
+        private static void DismissOverlay(string slot)
+        {
+            if (!_overlay.IsOpen) return;
+            _overlayClosedBy = slot == _overlaySlot ? slot : "";
+            _overlayClosedTick = Environment.TickCount;
+            _overlay.Dismiss();
+        }
+
+        private static IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            // Button down (left, right, middle, X) or wheel; the knob can be set to scroll.
+            int msg = wParam.ToInt32();
+            if (nCode >= 0 && (msg == 0x0201 || msg == 0x0204 || msg == 0x0207 || msg == 0x020B || msg == 0x020A || msg == 0x020E))
+                DismissOverlay("");
+            return CallNextHookEx(_mouseHookId, nCode, wParam, lParam);
         }
 
         private static void SetupTray()
@@ -548,6 +790,16 @@ namespace MacromationCompanion
 
         private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
+            if (nCode >= 0 && _overlay.IsOpen)
+            {
+                // Smart v2 triggers (F13-F23) are handled below, where their layer is known.
+                var any = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
+                int m = wParam.ToInt32();
+                bool trigger = _enabled && any.vkCode >= VK_F13 && any.vkCode <= VK_F23;
+                if (!trigger && (m == WM_KEYDOWN || m == WM_SYSKEYDOWN) && (any.flags & LLKHF_INJECTED) == 0)
+                    DismissOverlay("");
+            }
+
             if (nCode >= 0 && _enabled)
             {
                 var info = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
@@ -594,6 +846,7 @@ namespace MacromationCompanion
                             }
 
                             _downLayerByVk[vk] = layer;
+                            DismissOverlay(layer + ":" + slot);
                             if (layer != _activeLayer)
                             {
                                 _hud.BeginInvoke((Action)(() => UpdateTrayBadge(layer, _enabled)));
@@ -709,6 +962,20 @@ namespace MacromationCompanion
                     foreach (var item in (ArrayList)req["grid"]) grid.Add(Convert.ToString(item));
                 }
                 _hud.BeginInvoke((Action)(() => _hud.ShowToast(title, subtitle, bar, grid, dur)));
+                Reply(reqId, new Dictionary<string, object> { { "ok", true } });
+            }
+            else if (cmd == "layer_overlay")
+            {
+                var tiles = new List<LayerOverlay.Tile>();
+                foreach (Dictionary<string, object> k in (ArrayList)req["keys"])
+                {
+                    var tile = new LayerOverlay.Tile { Label = Convert.ToString(k["label"]) };
+                    foreach (var l in (ArrayList)k["lines"]) tile.Lines.Add(Convert.ToString(l));
+                    tiles.Add(tile);
+                }
+                string slot = Convert.ToString(req["slot"]), name = Convert.ToString(req["name"]), source = Convert.ToString(req["source"]);
+                int layer = Convert.ToInt32(req["layer"]);
+                _hud.BeginInvoke((Action)(() => ShowLayerOverlay(slot, layer, name, source, tiles)));
                 Reply(reqId, new Dictionary<string, object> { { "ok", true } });
             }
             else if (cmd == "set_enabled")

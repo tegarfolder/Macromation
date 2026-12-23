@@ -734,7 +734,7 @@
   <header class="topbar bento-white">
     <div class="tb-left">
       <span class="brand">Macropad</span>
-      <div class="pill-stat" id="devBadge" title="Klik untuk cek ulang USB HID">
+      <div class="pill-stat" id="devBadge" title="Klik untuk cek ulang koneksi">
         <span class="s-dot" id="devDot"></span>
         <span id="devText">USB</span>
       </div>
@@ -963,6 +963,7 @@
     ['launch',     'Launch App / URL'],
     ['command',    'PowerShell Command'],
     ['webhook',    'HTTP Webhook'],
+    ['layer_overlay', 'Show Layer on Screen'],
     ['cheatsheet', 'Show Cheat Sheet HUD'],
   ];
 
@@ -970,6 +971,7 @@
     ['App Vol+', true, { type: 'v2', label: 'App Vol+', v2: { tap: { kind: 'app_volume', label: 'App Vol+', target: 'focused', op: 'delta', value: 5 } } }],
     ['App Vol−', true, { type: 'v2', label: 'App Vol−', v2: { tap: { kind: 'app_volume', label: 'App Vol−', target: 'focused', op: 'delta', value: -5 } } }],
     ['Pin Top',  true, { type: 'v2', label: 'Pin Top',  v2: { tap: { kind: 'window', label: 'Pin On Top', op: 'topmost' } } }],
+    ['Show Layer', true, { type: 'v2', label: 'Show Layer', v2: { tap: { kind: 'layer_overlay', label: 'Show Layer' } } }],
     ['Snippet',  true, { type: 'v2', label: 'Snippet',  v2: { tap: { kind: 'snippet', label: 'Snippet', text: 'Halo! ', enter: false } } }],
     ['Copy',  false, { type: 'keyboard', label: 'Copy',  steps: [{ modifiers: ['ctrl'], key: 'c' }] }],
     ['Paste', false, { type: 'keyboard', label: 'Paste', steps: [{ modifiers: ['ctrl'], key: 'v' }] }],
@@ -1004,7 +1006,7 @@
     slot: 'btn0',
     gesture: 'tap',
     tab: 'bind',
-    connected: false,
+    connection: null, // 'usb' | 'bluetooth' | null
     device: null,
     v2Status: { ready: false, enabled: true, hudEnabled: true, focusedApp: '', recentApps: [], recentEvents: [] },
     audioApps: [],
@@ -1075,6 +1077,7 @@
     if (kind === 'launch')     return { kind, label: 'Open', target: 'https://', args: '' };
     if (kind === 'command')    return { kind, label: 'Script', command: '', showOutput: true };
     if (kind === 'webhook')    return { kind, label: 'Webhook', method: 'POST', url: 'http://127.0.0.1:', body: '' };
+    if (kind === 'layer_overlay') return { kind, label: 'Show Layer' };
     if (kind === 'cheatsheet') return { kind, label: 'HUD' };
     return { kind: 'none', label: '' };
   }
@@ -1475,6 +1478,13 @@
       wr.appendChild(ws); box.appendChild(wr);
     }
 
+    if (gAct.kind === 'layer_overlay') {
+      const info = document.createElement('div');
+      info.style.fontSize = '11px'; info.style.color = 'var(--ink-muted)';
+      info.textContent = 'Tampilkan isi layer ini di tengah layar. Hilang saat tombol apa pun ditekan. Pasang di tiap layer yang ingin bisa ditampilkan.';
+      box.appendChild(info);
+    }
+
     if (gAct.kind === 'launch') {
       const r1 = document.createElement('div');
       r1.className = 'f-row';
@@ -1718,10 +1728,14 @@
   async function checkStatus() {
     try {
       const r = await api('/api/status');
-      S.connected = r.connected;
+      S.connection = r.connection;
       S.device = r.devices?.[0] || null;
-      $('devDot').className = 's-dot' + (S.connected ? ' ok' : '');
-      $('devText').textContent = S.connected ? 'USB' : 'No USB';
+      const bt = S.connection === 'bluetooth' ? r.bluetooth[0] : null;
+      $('devDot').className = 's-dot' + (S.connection ? ' ok' : '');
+      $('devText').textContent = bt ? 'Bluetooth' : S.connection ? 'USB' : 'Not connected';
+      $('devBadge').title = bt
+        ? `Tersambung via Bluetooth${bt.battery != null ? ` · baterai ${bt.battery}%` : ''}. Kirim layout ke macropad perlu kabel USB.`
+        : 'Klik untuk cek ulang koneksi';
 
       if (r.v2) {
         S.v2Status = r.v2;
@@ -1758,7 +1772,11 @@
   }
 
   async function upload(scope, tag) {
-    if (!S.connected) { setStatus('Colokkan USB macropad dulu.', 'err'); return; }
+    await checkStatus();
+    if (S.connection !== 'usb') {
+      setStatus(S.connection ? 'Kirim layout perlu kabel USB. Via Bluetooth, tombol tetap berfungsi.' : 'Colokkan USB macropad dulu.', 'err');
+      return;
+    }
     try {
       setStatus(`Sending ${tag}…`);
       const r = await api('/api/upload', {

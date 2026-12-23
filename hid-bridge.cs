@@ -87,6 +87,38 @@ namespace MacropadBridge
         private static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr info, ref SP_DEVICE_INTERFACE_DATA data, IntPtr detail, int size, out int req, IntPtr devInfo);
         [DllImport("setupapi.dll")] private static extern bool SetupDiDestroyDeviceInfoList(IntPtr info);
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SP_DEVINFO_DATA
+        {
+            public int cbSize;
+            public Guid ClassGuid;
+            public uint DevInst;
+            public IntPtr Reserved;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct DEVPROPKEY
+        {
+            public Guid fmtid;
+            public uint pid;
+            public DEVPROPKEY(string guid, uint id) { fmtid = new Guid(guid); pid = id; }
+        }
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiEnumDeviceInfo(IntPtr info, uint idx, ref SP_DEVINFO_DATA data);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        private static extern int CM_Get_Device_ID(uint devInst, StringBuilder buf, int len, int flags);
+        [DllImport("cfgmgr32.dll")]
+        private static extern int CM_Get_Parent(out uint parent, uint devInst, int flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        private static extern int CM_Get_DevNode_PropertyW(uint devInst, ref DEVPROPKEY key, out uint type, byte[] buf, ref int size, int flags);
+
+        // Over Bluetooth LE the macropad does not use its USB IDs (1189:8890).
+        private const string BLE_ID = "VID&0107D7_PID&0000";
+        private static DEVPROPKEY KEY_CONNECTED = new DEVPROPKEY("83DA6326-97A6-4088-9453-A1923F573B29", 15);
+        private static DEVPROPKEY KEY_BATTERY = new DEVPROPKEY("104EA319-6EE2-4701-BD47-8DDBF425BBE5", 2);
+        private static DEVPROPKEY KEY_NAME = new DEVPROPKEY("A45C254E-DF1C-4EFD-8020-67D146A850E0", 14);
+
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
         [DllImport("kernel32.dll", SetLastError = true)]
@@ -116,7 +148,7 @@ namespace MacropadBridge
                 if (cmd == "detect")
                 {
                     var devices = FindDevices();
-                    Console.WriteLine(serializer.Serialize(new { ok = true, devices }));
+                    Console.WriteLine(serializer.Serialize(new { ok = true, devices, bluetooth = FindBluetooth() }));
                     return 0;
                 }
                 else if (cmd == "send")
@@ -164,6 +196,64 @@ namespace MacropadBridge
                 Console.WriteLine(serializer.Serialize(new { ok = false, error = ex.Message }));
                 return 1;
             }
+        }
+
+        private static byte[] DevProp(uint devInst, DEVPROPKEY key)
+        {
+            var buf = new byte[1024];
+            int size = buf.Length;
+            uint type;
+            if (CM_Get_DevNode_PropertyW(devInst, ref key, out type, buf, ref size, 0) != 0) return new byte[0];
+            Array.Resize(ref buf, size);
+            return buf;
+        }
+
+        // Macropads connected over Bluetooth. They only expose keyboard, mouse and media
+        // interfaces there, so they can be used but not programmed.
+        private static List<Dictionary<string, object>> FindBluetooth()
+        {
+            var list = new List<Dictionary<string, object>>();
+            var seen = new HashSet<uint>();
+            Guid guid;
+            HidD_GetHidGuid(out guid);
+            IntPtr info = SetupDiGetClassDevs(ref guid, IntPtr.Zero, IntPtr.Zero, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+            if (info == INVALID_HANDLE) return list;
+            try
+            {
+                var data = new SP_DEVINFO_DATA();
+                data.cbSize = Marshal.SizeOf(typeof(SP_DEVINFO_DATA));
+                for (uint i = 0; SetupDiEnumDeviceInfo(info, i, ref data); i++)
+                {
+                    var id = new StringBuilder(512);
+                    if (CM_Get_Device_ID(data.DevInst, id, id.Capacity, 0) != 0) continue;
+                    if (id.ToString().IndexOf(BLE_ID, StringComparison.OrdinalIgnoreCase) < 0) continue;
+
+                    // Paired devices stay listed while away; the real state is on the BTHLE\DEV_ ancestor.
+                    uint node = data.DevInst;
+                    bool found = false;
+                    while (!found && CM_Get_Parent(out node, node, 0) == 0)
+                    {
+                        id.Clear();
+                        if (CM_Get_Device_ID(node, id, id.Capacity, 0) != 0) break;
+                        found = id.ToString().StartsWith("BTHLE\\DEV_", StringComparison.OrdinalIgnoreCase);
+                    }
+                    if (!found || !seen.Add(node)) continue;
+
+                    byte[] connected = DevProp(node, KEY_CONNECTED);
+                    if (connected.Length == 0 || connected[0] == 0) continue;
+                    byte[] battery = DevProp(node, KEY_BATTERY);
+                    list.Add(new Dictionary<string, object>
+                    {
+                        { "name", Encoding.Unicode.GetString(DevProp(node, KEY_NAME)).TrimEnd('\0') },
+                        { "battery", battery.Length > 0 ? (object)(int)battery[0] : null }
+                    });
+                }
+            }
+            finally
+            {
+                SetupDiDestroyDeviceInfoList(info);
+            }
+            return list;
         }
 
         private static List<Dictionary<string, object>> FindDevices()

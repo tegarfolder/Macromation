@@ -336,6 +336,75 @@ function showCheatSheetHud(layerIdx, force = false) {
   fireHud(title, sub, { grid, durationMs: 3000, force });
 }
 
+const WINDOW_OPS = {
+  topmost: 'Always on top', snap_left: 'Snap left', snap_right: 'Snap right', maximize: 'Maximize', minimize: 'Minimize',
+  restore: 'Restore', close: 'Close window', desktop_left: 'Desktop ←', desktop_right: 'Desktop →',
+};
+const hasAction = a => Boolean(a?.kind && a.kind !== 'none');
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+
+function describeV2(a) {
+  switch (a.kind) {
+    case 'app_volume': {
+      const target = !a.target || a.target === 'focused' ? 'App' : a.target === 'master' ? 'Master' : a.target;
+      const val = Number(a.value ?? 5);
+      return `${target} ${a.op === 'mute' ? 'mute' : a.op === 'set' ? `vol ${val}%` : `vol ${signed(val)}%`}`;
+    }
+    case 'snippet': return 'Paste text';
+    case 'macro': return `Macro, ${a.steps?.length || 0} steps`;
+    case 'window': return WINDOW_OPS[a.op || 'topmost'] || a.op;
+    case 'launch': return String(a.target || 'Launch').replace(/^https?:\/\/(www\.)?/i, '').split('\\').pop();
+    case 'command': return 'PowerShell';
+    case 'webhook': return 'Webhook';
+    case 'cheatsheet': return 'Cheat sheet';
+    case 'layer_overlay': return 'Show layer';
+    default: return a.kind;
+  }
+}
+
+// What one key does, as shown on the layer overlay: a label plus its settings.
+function describeSlot(a, layer) {
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  if (!a || a.type === 'none') return { label: '—', lines: [] };
+  let lines = [];
+  if (a.type === 'v2') {
+    const { tap, double, hold } = a.v2 || {};
+    if (hasAction(tap)) lines.push(describeV2(tap));
+    if (hasAction(double)) lines.push(`2× ${describeV2(double)}`);
+    if (layer === 0 && hasAction(hold)) lines.push(`Hold ${describeV2(hold)}`);
+  } else if (a.type === 'keyboard') {
+    lines = [(a.steps || []).map(s => [...(s.modifiers || []), s.key].filter(Boolean).map(cap).join('+')).join(', ')];
+  } else if (a.type === 'media') {
+    lines = [MEDIA_CODES.find(m => m.id === a.media)?.label || a.media || 'Media'];
+  } else if (a.type === 'mouse') {
+    const what = {
+      click: `${cap((a.buttons || []).join('+') || 'left')} click`,
+      wheel: `Scroll ${signed(a.wheel || 0)}`,
+      move: `Move ${a.dx || 0}, ${a.dy || 0}`,
+      drag: `Drag ${a.dx || 0}, ${a.dy || 0}`,
+    }[a.mouseMode] || 'Mouse';
+    lines = [(a.mouseModifier ? cap(a.mouseModifier) + '+' : '') + what];
+  }
+  lines = lines.filter(Boolean);
+  const label = a.label || lines.shift() || '—';
+  return { label, lines: lines.filter(l => l.toLowerCase() !== label.toLowerCase()) };
+}
+
+async function showLayerOverlay(layerIdx, slot) {
+  const profile = v2.activeProfile;
+  const layer = profile?.layers?.[layerIdx];
+  if (!layer) return;
+  const ctx = findMatchingContext(profile, v2.focusedApp);
+  await sendDaemon({
+    cmd: 'layer_overlay',
+    slot: `${layerIdx}:${slot}`,
+    layer: layerIdx,
+    name: layer.name || `Layer ${layerIdx + 1}`,
+    source: ctx ? `${ctx.name} · ${v2.focusedApp}` : profile.name || 'Default',
+    keys: SLOT_ORDER.map(s => describeSlot(resolveEffectiveSlot(profile, layerIdx, s, v2.focusedApp).slotConfig, layerIdx)),
+  });
+}
+
 function summarizeSlotShort(a) {
   if (!a || a.type === 'none') return '—';
   if (a.type === 'v2') {
@@ -368,6 +437,11 @@ async function executeV2Action({ layer, slot, gesture, action, slotLabel, contex
   try {
     if (action.kind === 'cheatsheet') {
       showCheatSheetHud(layer, true);
+      return;
+    }
+
+    if (action.kind === 'layer_overlay') {
+      await showLayerOverlay(layer, slot);
       return;
     }
 
@@ -558,15 +632,20 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'GET' && p === '/api/status') {
     let devices = [];
+    let bluetooth = [];
     try {
       const result = await runBridge(['detect']);
       devices = result.devices || [];
+      bluetooth = result.bluetooth || [];
     } catch {}
 
     sendJson(res, 200, {
       ok: true,
-      connected: devices.length > 0,
+      connected: devices.length > 0 || bluetooth.length > 0,
+      // Sending a layout needs USB; Bluetooth only carries key presses.
+      connection: devices.length ? 'usb' : bluetooth.length ? 'bluetooth' : null,
       devices,
+      bluetooth,
       reportLength: REPORT_LENGTH,
       v2: {
         ready: v2.ready,
