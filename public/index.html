@@ -137,7 +137,7 @@
     flex-wrap: wrap;
     min-width: 0;
   }
-  .tb-left, .tb-right { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+  .tb-left, .tb-right { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
   .brand {
     font-size: 13.5px;
     font-weight: 700;
@@ -711,6 +711,12 @@
   .set-err:empty { display: none; }
 
   /* RESPONSIVE (keep last so these override the base rules) */
+  @media (min-width: 720px) {
+    /* One row: the profile list gives up width first */
+    .topbar, .tb-left, .tb-right { flex-wrap: nowrap; }
+    .tb-left { flex-shrink: 0; }
+    .tb-right select { flex: 0 1 118px; min-width: 64px; }
+  }
   @media (max-width: 680px) {
     html, body { overflow-y: auto; height: auto; }
     .app { height: auto; min-height: 100vh; }
@@ -752,7 +758,8 @@
       <button class="btn btn-xs" id="btnExport" title="Export JSON">Out</button>
       <button class="btn btn-xs" id="btnImport" title="Import JSON">In</button>
       <button class="btn btn-xs" id="btnSettings" title="Pengaturan aplikasi">Settings</button>
-      <a class="btn btn-xs" href="/tutorial.html" title="Panduan Penggunaan">Guide ↗</a>
+      <a class="btn btn-xs" href="/tutorial.html" title="Panduan Penggunaan">Guide</a>
+      <a class="btn btn-xs" href="/wikipage.html" title="Semua fungsi dan opsi, dengan contoh (EN / ID)">Wiki</a>
       <input type="file" id="importFile" accept=".json" hidden />
     </div>
   </header>

@@ -481,12 +481,13 @@ async function executeV2Action({ layer, slot, gesture, action, slotLabel, contex
     if (action.kind === 'launch') {
       const target = String(action.target || '').trim();
       if (!target) return;
-      if (/^https?:\/\//i.test(target)) {
-        spawn('cmd.exe', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-      } else if (action.args) {
-        spawn(target, String(action.args).split(' ').filter(Boolean), { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      const opts = { detached: true, stdio: 'ignore', windowsHide: true };
+      if (action.args && !/^https?:\/\//i.test(target)) {
+        spawn(target, String(action.args).split(' ').filter(Boolean), opts).unref();
       } else {
-        spawn('cmd.exe', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+        // Quote the target ourselves: cmd would otherwise end the command at "&".
+        const quoted = `"${target.replace(/"/g, '')}"`;
+        spawn('cmd.exe', ['/d', '/s', '/c', `"start "" ${quoted}"`], { ...opts, windowsVerbatimArguments: true }).unref();
       }
       fireHud(hudTitle, `Open: ${displayLabel}`, { durationMs: 1300 });
       return;

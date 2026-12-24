@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wiki — Macropad Studio</title>
+<script src="/theme.js"></script>
+<style>
+  @font-face {
+    font-family: 'TikTok Sans';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('/fonts/TikTokSans-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  @font-face {
+    font-family: 'TikTok Sans';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('/fonts/TikTokSans-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  :root {
+    --canvas: #EAEAE6;
+    --surface: #FFFFFF;
+    --tint: #F3F3F0;
+    --tint-2: #E6E6E1;
+    --line: #E2E2DC;
+    --ink: #0D0D0D;
+    --body: #474743;
+    --muted: #6B6B66;
+    --solid: #0A0A0A;
+    --on-solid: #FFFFFF;
+    --accent: #E04F33;
+    --accent-text: #B93A20;
+    --mark: rgba(224, 79, 51, 0.09);
+    --thumb: #D4D4CE;
+    --font: 'TikTok Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: #0E0E0D;
+    --surface: #1B1B1A;
+    --tint: #272726;
+    --tint-2: #363634;
+    --line: #343432;
+    --ink: #F2F2EE;
+    --body: #C9C8C2;
+    --muted: #A8A7A1;
+    --solid: #F2F2EE;
+    --on-solid: #0A0A0A;
+    --accent-text: #FF8F78;
+    --mark: rgba(224, 79, 51, 0.14);
+    --thumb: #4A4A47;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    height: 100vh;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 8px;
+  }
+  .panel { background: var(--surface); border-radius: 18px; min-width: 0; }
+
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 10px; }
+  .topbar h1 { font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; }
+  .btn {
+    height: 26px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--solid);
+    color: var(--on-solid);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .search {
+    flex: 1 1 150px;
+    min-width: 0;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--tint);
+    color: var(--ink);
+    font: 500 12px var(--font);
+  }
+  .search::placeholder { color: var(--muted); opacity: 1; }
+  .lang { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--tint); }
+  .lang button {
+    height: 24px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: 600 11.5px var(--font);
+    cursor: pointer;
+  }
+  .lang button:hover { color: var(--ink); }
+  .lang button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
+
+  .body-grid { display: grid; grid-template-columns: 178px minmax(0, 1fr); gap: 8px; min-height: 0; }
+  nav { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+  nav a {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  nav a:hover { background: var(--tint); color: var(--ink); }
+  nav a.active { background: var(--solid); color: var(--on-solid); }
+
+  main { position: relative; padding: 18px 22px 40px; overflow-y: auto; }
+  nav, main { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+
+  section + section { margin-top: 34px; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.25; text-wrap: balance; }
+  .intro { max-width: 66ch; margin-top: 4px; color: var(--body); }
+
+  .item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .item:last-child { border-bottom: none; }
+  h3 { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; }
+  h3 a { color: inherit; text-decoration: none; }
+  h3 a:hover { color: var(--accent-text); }
+  .item p { max-width: 70ch; margin-top: 3px; color: var(--body); }
+  .ex {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--tint);
+    color: var(--body);
+  }
+  .ex > div { max-width: 68ch; }
+  .ex b.tag { color: var(--accent-text); margin-right: 4px; }
+  .ex pre {
+    margin-top: 6px;
+    font: 11.5px/1.5 var(--mono);
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+  kbd, code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--tint);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .ex kbd, .ex code { background: var(--surface); }
+  kbd { font: 600 11.5px var(--font); white-space: nowrap; }
+  code { font: 11.5px var(--mono); }
+  .item.hit { background: var(--mark); box-shadow: 0 0 0 8px var(--mark); border-radius: 4px; }
+  .none { color: var(--body); }
+
+  @media (max-width: 640px) {
+    .body-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    nav { flex-direction: row; overflow: auto hidden; padding: 6px; }
+    main { padding: 14px 14px 32px; }
+    .search { order: 5; flex-basis: 100%; }
+    .lang { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar panel">
+    <a class="btn" href="/">← Studio</a>
+    <h1>Wiki</h1>
+    <input class="search" id="search" type="search" autocomplete="off" />
+    <div class="lang" role="group" aria-label="Language / Bahasa">
+      <button data-lang="en" aria-label="English">EN</button>
+      <button data-lang="id" aria-label="Bahasa Indonesia">ID</button>
+    </div>
+  </header>
+  <div class="body-grid">
+    <nav class="panel" id="nav"></nav>
+    <main class="panel" id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<script src="/wiki-content.js"></script>
+<script>
+(() => {
+  const UI = {
+    en: { search: 'Search functions and options', ex: 'Example', none: 'Nothing matches', nav: 'Sections' },
+    id: { search: 'Cari fungsi dan opsi', ex: 'Contoh', none: 'Tidak ada hasil untuk', nav: 'Bagian' },
+  };
+  const $ = id => document.getElementById(id);
+  const main = $('main');
+
+  let lang = null;
+  try { lang = localStorage.getItem('wikiLang'); } catch {}
+  if (!UI[lang]) lang = /^id\b/i.test(navigator.language) ? 'id' : 'en';
+
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // [[Button]] marks a label in the app, `text` marks something to type.
+  const fmt = s => esc(s).replace(/\[\[(.+?)\]\]/g, '<kbd>$1</kbd>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const plain = s => s.replace(/\[\[|\]\]|`/g, '');
+  const t = v => typeof v === 'string' ? v : v[lang];
+  const anchor = (sec, item) => `${sec.id}-${item.id}`;
+
+  function render() {
+    const q = $('search').value.trim().toLowerCase();
+    const words = q.split(/\s+/).filter(Boolean);
+    const ui = UI[lang];
+    document.documentElement.lang = lang;
+    $('search').placeholder = ui.search;
+    $('search').setAttribute('aria-label', ui.search);
+    $('nav').setAttribute('aria-label', ui.nav);
+    document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+
+    const secs = WIKI.map(sec => ({
+      sec,
+      items: sec.items.filter(it => {
+        const text = plain([t(sec.title), t(it.name), t(it.text), t(it.ex), t(it.code || '')].join(' ')).toLowerCase();
+        return words.every(w => text.includes(w));
+      }),
+    })).filter(s => s.items.length);
+
+    $('nav').innerHTML = secs.map(({ sec }) => `<a href="#${sec.id}">${esc(t(sec.title))}</a>`).join('');
+    main.innerHTML = secs.map(({ sec, items }) => `
+      <section id="${sec.id}">
+        <h2>${esc(t(sec.title))}</h2>
+        <p class="intro">${fmt(t(sec.intro))}</p>
+        ${items.map(it => `
+        <article class="item" id="${anchor(sec, it)}">
+          <h3><a href="#${anchor(sec, it)}">${esc(t(it.name))}</a></h3>
+          <p>${fmt(t(it.text))}</p>
+          <div class="ex"><div><b class="tag">${ui.ex}:</b>${fmt(t(it.ex))}</div>${it.code ? `<pre>${esc(t(it.code))}</pre>` : ''}</div>
+        </article>`).join('')}
+      </section>`).join('') || `<p class="none">${ui.none} “${esc(q)}”.</p>`;
+    markNav();
+  }
+
+  function markNav() {
+    const secs = [...main.querySelectorAll('section')];
+    const atEnd = main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 4;
+    const cur = atEnd ? secs.at(-1) : secs.filter(s => s.offsetTop <= main.scrollTop + 60).at(-1) || secs[0];
+    document.querySelectorAll('nav a').forEach(a => {
+      const on = Boolean(cur) && a.hash === '#' + cur.id;
+      if (on && !a.classList.contains('active')) {
+        const n = $('nav');
+        if (n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - 12;
+      }
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+  }
+
+  function goTo(id) {
+    const el = id && document.getElementById(id);
+    main.querySelector('.hit')?.classList.remove('hit');
+    if (!el) return;
+    main.scrollTop = Math.max(0, el.offsetTop - 14);
+    if (el.classList.contains('item')) el.classList.add('hit');
+    markNav();
+  }
+
+  // Switching language keeps the entry you were reading in the same place on screen.
+  function setLang(next) {
+    const top = [...main.querySelectorAll('.item')].find(el => el.offsetTop + el.offsetHeight > main.scrollTop);
+    const shift = top ? top.offsetTop - main.scrollTop : 0;
+    const atTop = main.scrollTop === 0;
+    lang = next;
+    try { localStorage.setItem('wikiLang', lang); } catch {}
+    render();
+    const again = top && document.getElementById(top.id);
+    if (again && atTop) main.scrollTop = 0;
+    else if (again) main.scrollTop = again.offsetTop - shift;
+    markNav();
+  }
+
+  document.querySelectorAll('.lang button').forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
+  $('search').oninput = () => { render(); main.scrollTop = 0; };
+  main.onscroll = () => requestAnimationFrame(markNav);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    history.replaceState(null, '', a.hash);
+    goTo(a.hash.slice(1));
+  });
+  window.addEventListener('hashchange', () => goTo(location.hash.slice(1)));
+
+  render();
+  goTo(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

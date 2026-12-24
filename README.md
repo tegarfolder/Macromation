@@ -20,6 +20,7 @@ Lightweight native configurator and **Push-the-Limit** companion engine for **CH
   - Its own window and taskbar icon (WebView2). Closing the window keeps macros running in the tray; both this and **Start with Windows** (off by default) are in **Settings**.
 - **Compact Editorial Bento UI** with light and dark themes (**Settings → Dark theme**)
   - High-contrast dual-polarity Bento design with offline-bundled **TikTok Sans** typography and built-in interactive **User Guide**.
+- **Wiki (English / Indonesian)**: every function and option explained with an example. Open **Wiki** in the app's top bar (`public/wikipage.html`).
 
 ## Requirements
 
